@@ -1,0 +1,8 @@
+{
+  "name": "Tanay Haldar — Personal Archive & Biography",
+  "description": "Official personal photo archive, biography, and broadsheet monograph documenting Tanay Haldar across Kolkata, campus life, family, music, and creative projects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
