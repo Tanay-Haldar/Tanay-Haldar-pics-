@@ -3,3 +3,6 @@ Allow: /
 
 User-agent: Googlebot-Image
 Allow: /images/
+Allow: /public/images/
+
+Sitemap: https://tanay-haldar.github.io/Tanay-Haldar-pics-/sitemap.xml

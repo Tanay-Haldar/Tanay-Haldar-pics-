@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
-import { PHOTO_PLATES, TANAY_PROFILE } from './src/data/archiveData.ts';
+import { PHOTO_PLATES } from './src/data/archiveData.ts';
 import { buildImageSitemapXml, buildSchemaGraph } from './src/utils/seoSchema.ts';
 
 dotenv.config();
@@ -24,55 +24,10 @@ function resolveBaseUrl(req: Request): string {
   return `${proto}://${host}`;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function buildNoscriptArchiveHtml(baseUrl: string): string {
-  const items = PHOTO_PLATES.map((plate) => {
-    const imgUrl = `${baseUrl}${plate.localUrl}`;
-    return `
-      <article id="plate-${plate.plateNumber}">
-        <h3>${escapeHtml(plate.headline)}</h3>
-        <figure>
-          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(plate.altText)}" width="${plate.width}" height="${plate.height}" />
-          <figcaption>${escapeHtml(plate.caption)}</figcaption>
-        </figure>
-        <p>${escapeHtml(plate.longDescription.join(' '))}</p>
-      </article>`;
-  }).join('\n');
-
-  const profileLinks = TANAY_PROFILE.verifiedProfiles
-    .map(
-      (p) =>
-        `<li><a href="${escapeHtml(p.url)}" rel="me noopener">${escapeHtml(p.label)}</a></li>`,
-    )
-    .join('\n          ');
-
-  return `<noscript>
-      <main style="max-width:960px;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;">
-        <h1>${escapeHtml(TANAY_PROFILE.fullName)} (${escapeHtml(TANAY_PROFILE.alias)}) — CEO Quantum Core Studios, Author &amp; Photo Archive</h1>
-        <p>${escapeHtml(TANAY_PROFILE.summary)}</p>
-        <section>
-          <h2>Education, Credentials &amp; Official Profiles</h2>
-          <ul>${profileLinks}</ul>
-        </section>
-        <section>
-          <h2>Complete 21-Photograph Archive</h2>
-          ${items}
-        </section>
-      </main>
-    </noscript>`;
-}
-
 function injectSeoMetadata(html: string, baseUrl: string): string {
   const leadPlate = PHOTO_PLATES.find((p) => p.isLeadPortrait) ?? PHOTO_PLATES[0];
-  const heroImgUrl = `${baseUrl}${leadPlate.localUrl}`;
-  const jsonLd = JSON.stringify(buildSchemaGraph(baseUrl), null, 2).replace(/<\//g, '<\\/');
+  const heroImgUrl = `${baseUrl}/public${leadPlate.localUrl}`;
+  const jsonLd = JSON.stringify(buildSchemaGraph(baseUrl, '/public'), null, 2).replace(/<\//g, '<\\/');
   const jsonLdBlock = `<!--DYNAMIC_JSON_LD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--DYNAMIC_JSON_LD_END-->`;
 
   let output = html.replace(
@@ -96,8 +51,7 @@ function injectSeoMetadata(html: string, baseUrl: string): string {
     .replace(
       /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
       `<meta name="twitter:image" content="${heroImgUrl}" />`,
-    )
-    .replace(/<noscript>[\s\S]*?<\/noscript>/i, buildNoscriptArchiveHtml(baseUrl));
+    );
 
   return output;
 }
@@ -105,6 +59,10 @@ function injectSeoMetadata(html: string, baseUrl: string): string {
 async function startServer() {
   const app = express();
   app.set('trust proxy', true);
+
+  const imagesDir = path.resolve(__dirname, 'public/images');
+  app.use('/public/images', express.static(imagesDir, { maxAge: '7d' }));
+  app.use('/images', express.static(imagesDir, { maxAge: '7d' }));
 
   app.get('/robots.txt', (req: Request, res: Response) => {
     const baseUrl = resolveBaseUrl(req);
@@ -115,6 +73,7 @@ async function startServer() {
         '',
         'User-agent: Googlebot-Image',
         'Allow: /images/',
+        'Allow: /public/images/',
         '',
         `Sitemap: ${baseUrl}/sitemap.xml`,
       ].join('\n'),
@@ -123,7 +82,7 @@ async function startServer() {
 
   app.get('/sitemap.xml', (req: Request, res: Response) => {
     const baseUrl = resolveBaseUrl(req);
-    res.type('application/xml').send(buildImageSitemapXml(baseUrl));
+    res.type('application/xml').send(buildImageSitemapXml(baseUrl, '/public'));
   });
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -162,11 +121,9 @@ async function startServer() {
     app.use((req: Request, res: Response, next) => {
       if (req.method !== 'GET') return next();
       const indexPath = path.join(distDir, 'index.html');
-      if (!fs.existsSync(indexPath)) {
-        res.status(404).send('Build output not found.');
-        return;
-      }
-      const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+      const fallbackPath = path.resolve(__dirname, 'index.html');
+      const targetPath = fs.existsSync(indexPath) ? indexPath : fallbackPath;
+      const rawHtml = fs.readFileSync(targetPath, 'utf-8');
       const enriched = injectSeoMetadata(rawHtml, resolveBaseUrl(req));
       res.status(200).set({ 'Content-Type': 'text/html' }).end(enriched);
     });

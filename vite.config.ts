@@ -1,5 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -8,8 +6,6 @@ export default defineConfig(() => {
   return {
     base: './',
     plugins: [
-      react(),
-      tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -27,40 +23,20 @@ export default defineConfig(() => {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
 
-          // Sync compiled single-chunk app.js and app.css into gh-pages-app/
-          // so GitHub Pages "Deploy from branch: main / (root)" works with zero build config.
-          const distAssetsDir = path.resolve(distDir, 'assets');
-          const ghPagesAppDir = path.resolve(__dirname, 'gh-pages-app');
-          if (fs.existsSync(distAssetsDir)) {
-            fs.mkdirSync(ghPagesAppDir, {recursive: true});
-            const jsSrc = path.join(distAssetsDir, 'app.js');
-            const cssSrc = path.join(distAssetsDir, 'app.css');
-            if (fs.existsSync(jsSrc)) {
-              fs.copyFileSync(jsSrc, path.join(ghPagesAppDir, 'app.js'));
-            }
-            if (fs.existsSync(cssSrc)) {
-              fs.copyFileSync(cssSrc, path.join(ghPagesAppDir, 'app.css'));
-            }
+          // Mirror public/images -> dist/public/images and root sitemap.xml -> dist/sitemap.xml
+          // so ./public/images/... links in the standalone index.html resolve identically in prod and GitHub Pages.
+          const publicImages = path.resolve(__dirname, 'public/images');
+          const distPublicImages = path.resolve(distDir, 'public/images');
+          if (fs.existsSync(distDir) && fs.existsSync(publicImages)) {
+            fs.cpSync(publicImages, distPublicImages, {recursive: true, force: true});
+          }
+          const rootSitemap = path.resolve(__dirname, 'sitemap.xml');
+          if (fs.existsSync(distDir) && fs.existsSync(rootSitemap)) {
+            fs.copyFileSync(rootSitemap, path.join(distDir, 'sitemap.xml'));
           }
         },
       },
     ],
-    build: {
-      cssCodeSplit: false,
-      rollupOptions: {
-        output: {
-          inlineDynamicImports: true,
-          entryFileNames: 'assets/app.js',
-          chunkFileNames: 'assets/[name].js',
-          assetFileNames: (assetInfo) => {
-            if (assetInfo.names?.some((n) => n.endsWith('.css')) || assetInfo.name?.endsWith('.css')) {
-              return 'assets/app.css';
-            }
-            return 'assets/[name][extname]';
-          },
-        },
-      },
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

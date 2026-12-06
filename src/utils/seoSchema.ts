@@ -6,8 +6,8 @@ function joinBase(baseUrl: string, path: string): string {
   return `${cleanBase}${cleanPath}`;
 }
 
-export function buildImageObject(plate: PhotoPlate, baseUrl: string) {
-  const imgUrl = joinBase(baseUrl, plate.localUrl);
+export function buildImageObject(plate: PhotoPlate, baseUrl: string, imagePrefix = '') {
+  const imgUrl = joinBase(baseUrl, `${imagePrefix}${plate.localUrl}`);
   const anchorUrl = `${joinBase(baseUrl, '/')}#plate-${plate.plateNumber}`;
   return {
     '@type': 'ImageObject',
@@ -42,10 +42,10 @@ export function buildImageObject(plate: PhotoPlate, baseUrl: string) {
   };
 }
 
-export function buildSchemaGraph(baseUrl: string) {
+export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
   const rootUrl = joinBase(baseUrl, '/');
   const leadPlate = PHOTO_PLATES.find((p) => p.isLeadPortrait) ?? PHOTO_PLATES[0];
-  const imageObjects = PHOTO_PLATES.map((plate) => buildImageObject(plate, baseUrl));
+  const imageObjects = PHOTO_PLATES.map((plate) => buildImageObject(plate, baseUrl, imagePrefix));
 
   return {
     '@context': 'https://schema.org',
@@ -285,10 +285,10 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function buildImageSitemapXml(baseUrl: string): string {
+export function buildImageSitemapXml(baseUrl: string, imagePrefix = ''): string {
   const rootUrl = joinBase(baseUrl, '/');
   const imageEntries = PHOTO_PLATES.map((plate) => {
-    const loc = joinBase(baseUrl, plate.localUrl);
+    const loc = joinBase(baseUrl, `${imagePrefix}${plate.localUrl}`);
     return `    <image:image>
       <image:loc>${escapeXml(loc)}</image:loc>
       <image:title>${escapeXml(`${plate.headline} | Tanay Haldar`)}</image:title>
