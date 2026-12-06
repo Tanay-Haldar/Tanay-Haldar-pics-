@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
 import type { PhotoPlate } from '../data/archiveData.ts';
+import { resolveAssetUrl } from '../utils/assetUrl.ts';
 
 interface ArchiveLightboxProps {
   plate: PhotoPlate | null;
@@ -59,7 +60,7 @@ export function ArchiveLightbox({
       <div className="relative grid max-h-[92vh] w-full max-w-6xl grid-cols-1 overflow-y-auto border border-[#d6cebe] bg-[#fbf9f5] text-[#1c1917] lg:grid-cols-12">
         <div className="flex items-center justify-center bg-[#161412] p-4 lg:col-span-7 lg:p-6">
           <img
-            src={plate.localUrl}
+            src={resolveAssetUrl(plate.localUrl)}
             alt={plate.altText}
             width={plate.width}
             height={plate.height}

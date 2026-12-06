@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, FileCode2, Globe, X } from 'lucide-react';
+import { resolveSiteBaseUrl } from '../utils/assetUrl.ts';
 import {
   generateSingleHtmlDocument,
   type SingleHtmlExportMode,
@@ -38,7 +39,7 @@ export function ExportModal({ isOpen, onClose }: ExportModalProps) {
     setProgress({ done: 0, total: 21 });
 
     try {
-      const origin = window.location.origin;
+      const origin = resolveSiteBaseUrl();
       const htmlContent = await generateSingleHtmlDocument(mode, origin, (done, total) => {
         setProgress({ done, total });
       });

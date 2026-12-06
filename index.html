@@ -102,6 +102,26 @@
         <p>Official biography and 21-photograph archive of Tanay Haldar from Bongaon, North 24 Parganas, West Bengal, India.</p>
       </main>
     </noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <script id="vite-entry" type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        var entry = document.getElementById('vite-entry');
+        var src = entry ? entry.getAttribute('src') || '' : '';
+        var isViteDev = !!document.querySelector('script[src*="@vite/client"]');
+        var isRawSourceRoot = /main\.tsx(\?|$)/.test(src) && !isViteDev;
+        if (!isRawSourceRoot) return;
+
+        window.__GH_PAGES_ROOT__ = true;
+        var css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = './gh-pages-app/app.css';
+        document.head.appendChild(css);
+
+        var mod = document.createElement('script');
+        mod.type = 'module';
+        mod.src = './gh-pages-app/app.js';
+        document.body.appendChild(mod);
+      })();
+    </script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Camera, Maximize2 } from 'lucide-react';
 import type { PhotoPlate } from '../data/archiveData.ts';
+import { resolveAssetUrl } from '../utils/assetUrl.ts';
 
 interface PlateCardProps {
   plate: PhotoPlate;
@@ -51,7 +52,7 @@ export function PlateCard({ plate, onInspect }: PlateCardProps) {
             </div>
           ) : (
             <img
-              src={plate.localUrl}
+              src={resolveAssetUrl(plate.localUrl)}
               alt={plate.altText}
               title={`${plate.headline} — Tanay Haldar`}
               width={plate.width}

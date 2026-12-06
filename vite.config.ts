@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -25,9 +26,41 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+
+          // Sync compiled single-chunk app.js and app.css into gh-pages-app/
+          // so GitHub Pages "Deploy from branch: main / (root)" works with zero build config.
+          const distAssetsDir = path.resolve(distDir, 'assets');
+          const ghPagesAppDir = path.resolve(__dirname, 'gh-pages-app');
+          if (fs.existsSync(distAssetsDir)) {
+            fs.mkdirSync(ghPagesAppDir, {recursive: true});
+            const jsSrc = path.join(distAssetsDir, 'app.js');
+            const cssSrc = path.join(distAssetsDir, 'app.css');
+            if (fs.existsSync(jsSrc)) {
+              fs.copyFileSync(jsSrc, path.join(ghPagesAppDir, 'app.js'));
+            }
+            if (fs.existsSync(cssSrc)) {
+              fs.copyFileSync(cssSrc, path.join(ghPagesAppDir, 'app.css'));
+            }
+          }
         },
       },
     ],
+    build: {
+      cssCodeSplit: false,
+      rollupOptions: {
+        output: {
+          inlineDynamicImports: true,
+          entryFileNames: 'assets/app.js',
+          chunkFileNames: 'assets/[name].js',
+          assetFileNames: (assetInfo) => {
+            if (assetInfo.names?.some((n) => n.endsWith('.css')) || assetInfo.name?.endsWith('.css')) {
+              return 'assets/app.css';
+            }
+            return 'assets/[name][extname]';
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

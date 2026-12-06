@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, Eye, EyeOff } from 'lucide-react';
 import { PHOTO_PLATES } from '../data/archiveData.ts';
+import { resolveSiteBaseUrl } from '../utils/assetUrl.ts';
 import { buildImageSitemapXml, buildSchemaGraph } from '../utils/seoSchema.ts';
 
 export function SeoInspector() {
   const [showRawSchema, setShowRawSchema] = useState(false);
   const [copiedType, setCopiedType] = useState<'jsonld' | 'sitemap' | null>(null);
 
-  const origin =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://ais-pre-dm5d7dk3jrjyrol57hyegv-559453222668.asia-southeast1.run.app';
+  const origin = resolveSiteBaseUrl();
 
   const jsonLdString = useMemo(
     () => JSON.stringify(buildSchemaGraph(origin), null, 2),

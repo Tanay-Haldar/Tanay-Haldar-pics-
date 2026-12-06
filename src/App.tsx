@@ -11,6 +11,7 @@ import {
   type ArchiveChapter,
   type PhotoPlate,
 } from './data/archiveData.ts';
+import { resolveAssetUrl, resolveSiteBaseUrl } from './utils/assetUrl.ts';
 import { buildSchemaGraph } from './utils/seoSchema.ts';
 
 export default function App() {
@@ -25,15 +26,15 @@ export default function App() {
   );
 
   useEffect(() => {
-    const origin = window.location.origin;
+    const baseUrl = resolveSiteBaseUrl();
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) {
-      canonical.href = `${origin}/`;
+      canonical.href = `${baseUrl}/`;
     }
     const existingScript = document.querySelector<HTMLScriptElement>(
       'script[type="application/ld+json"]',
     );
-    const payload = JSON.stringify(buildSchemaGraph(origin));
+    const payload = JSON.stringify(buildSchemaGraph(baseUrl));
     if (existingScript) {
       existingScript.textContent = payload;
     }
@@ -179,7 +180,7 @@ export default function App() {
           <figure className="flex flex-col lg:col-span-6">
             <div className="flex-1 overflow-hidden border border-[#d6cebe] bg-[#ebe6df]">
               <img
-                src={leadPlate.localUrl}
+                src={resolveAssetUrl(leadPlate.localUrl)}
                 alt={leadPlate.altText}
                 title={`${leadPlate.headline} — Tanay Haldar`}
                 width={leadPlate.width}
@@ -542,7 +543,7 @@ export default function App() {
             </div>
             <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-medium">
               <a
-                href="/sitemap.xml"
+                href="./sitemap.xml"
                 target="_blank"
                 rel="noreferrer"
                 className="text-[#1e3a8a] underline-offset-2 hover:underline"
@@ -551,7 +552,7 @@ export default function App() {
               </a>
               <span aria-hidden="true">·</span>
               <a
-                href="/robots.txt"
+                href="./robots.txt"
                 target="_blank"
                 rel="noreferrer"
                 className="text-[#1e3a8a] underline-offset-2 hover:underline"

@@ -4,6 +4,7 @@ import {
   TANAY_PROFILE,
   type PhotoPlate,
 } from '../data/archiveData.ts';
+import { resolveAssetUrl } from './assetUrl.ts';
 import { buildSchemaGraph } from './seoSchema.ts';
 
 export type SingleHtmlExportMode = 'portable' | 'seo-host';
@@ -56,7 +57,7 @@ export async function generateSingleHtmlDocument(
     for (let i = 0; i < PHOTO_PLATES.length; i += 1) {
       const plate = PHOTO_PLATES[i];
       try {
-        const dataUri = await imageUrlToCompactDataUri(plate.localUrl);
+        const dataUri = await imageUrlToCompactDataUri(resolveAssetUrl(plate.localUrl));
         resolvedSrcMap.set(plate.plateNumber, dataUri);
       } catch {
         resolvedSrcMap.set(plate.plateNumber, `${cleanBase}${plate.localUrl}`);
