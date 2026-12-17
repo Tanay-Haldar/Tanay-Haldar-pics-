@@ -1,4 +1,13 @@
-import { PHOTO_PLATES, TANAY_PROFILE, type PhotoPlate } from '../data/archiveData.ts';
+import {
+  CANONICAL_BASE_URL,
+  FAQ_ITEMS,
+  GEO_ANCHORS,
+  PHOTO_PLATES,
+  SPELLING_VARIANTS,
+  TANAY_PROFILE,
+  resolvePlateGeo,
+  type PhotoPlate,
+} from '../data/archiveData.ts';
 
 function joinBase(baseUrl: string, path: string): string {
   const cleanBase = baseUrl.replace(/\/+$/, '');
@@ -7,15 +16,18 @@ function joinBase(baseUrl: string, path: string): string {
 }
 
 export function buildImageObject(plate: PhotoPlate, baseUrl: string, imagePrefix = '') {
+  const rootUrl = joinBase(baseUrl, '/');
   const imgUrl = joinBase(baseUrl, `${imagePrefix}${plate.localUrl}`);
-  const anchorUrl = `${joinBase(baseUrl, '/')}#plate-${plate.plateNumber}`;
+  const anchorUrl = `${rootUrl}#plate-${plate.plateNumber}`;
+  const geo = resolvePlateGeo(plate);
+
   return {
     '@type': 'ImageObject',
-    '@id': `${joinBase(baseUrl, '/')}#image-${plate.plateNumber}`,
+    '@id': `${rootUrl}#image-${plate.plateNumber}`,
     url: imgUrl,
     contentUrl: imgUrl,
     name: plate.headline,
-    alternateName: plate.originalTitle.trim(),
+    alternateName: [plate.originalTitle.trim(), ...SPELLING_VARIANTS.slice(0, 4).map((v) => `${v} — ${plate.headline}`)],
     caption: plate.caption,
     description: plate.longDescription.join(' '),
     encodingFormat: plate.mimeType,
@@ -30,19 +42,41 @@ export function buildImageObject(plate: PhotoPlate, baseUrl: string, imagePrefix
       unitCode: 'E37',
     },
     representativeOfPage: Boolean(plate.isLeadPortrait),
+    creator: {
+      '@id': `${rootUrl}#person`,
+    },
+    copyrightHolder: {
+      '@id': `${rootUrl}#person`,
+    },
+    creditText: 'Tanay Haldar (AciD-sEc) Official Archive',
+    copyrightNotice: '© 2025–2026 Tanay Haldar & Quantum Core Studios',
+    license: `${rootUrl}#colophon`,
+    acquireLicensePage: `${rootUrl}#colophon`,
     contentLocation: {
       '@type': 'Place',
       name: plate.location,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: geo.locality,
+        addressRegion: geo.region,
+        postalCode: geo.postalCode,
+        addressCountry: geo.countryCode,
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+      },
     },
-    keywords: plate.keywords.join(', '),
+    keywords: [...plate.keywords, 'Tanay Halder', 'Tonoy Haldar', geo.locality, 'West Bengal'].join(', '),
     about: {
-      '@id': `${joinBase(baseUrl, '/')}#person`,
+      '@id': `${rootUrl}#person`,
     },
     mainEntityOfPage: anchorUrl,
   };
 }
 
-export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
+export function buildSchemaGraph(baseUrl: string = CANONICAL_BASE_URL, imagePrefix = '/public') {
   const rootUrl = joinBase(baseUrl, '/');
   const leadPlate = PHOTO_PLATES.find((p) => p.isLeadPortrait) ?? PHOTO_PLATES[0];
   const imageObjects = PHOTO_PLATES.map((plate) => buildImageObject(plate, baseUrl, imagePrefix));
@@ -55,8 +89,21 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
         '@id': `${rootUrl}#website`,
         url: rootUrl,
         name: `${TANAY_PROFILE.fullName} — Official Biography & Photo Archive`,
+        alternateName: [
+          'Tanay Halder Photo Archive',
+          'Tonoy Haldar Official Archive',
+          'AciD-sEc Photo Archive',
+        ],
         description: TANAY_PROFILE.summary,
         inLanguage: 'en-IN',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${rootUrl}?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
       },
       {
         '@type': 'Organization',
@@ -69,12 +116,26 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
         founder: { '@id': `${rootUrl}#person` },
         employee: { '@id': `${rootUrl}#person` },
         foundingDate: '2025-09-17',
+        areaServed: [
+          { '@type': 'AdministrativeArea', name: 'West Bengal, India' },
+          { '@type': 'Country', name: 'India' },
+          { '@type': 'Place', name: 'Worldwide (Google Play Store)' },
+        ],
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Bongaon',
-          addressRegion: 'West Bengal',
-          postalCode: '743235',
-          addressCountry: 'IN',
+          addressLocality: GEO_ANCHORS.bongaon.locality,
+          addressRegion: GEO_ANCHORS.bongaon.region,
+          postalCode: GEO_ANCHORS.bongaon.postalCode,
+          addressCountry: GEO_ANCHORS.bongaon.countryCode,
+        },
+        location: {
+          '@type': 'Place',
+          name: GEO_ANCHORS.bongaon.name,
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: GEO_ANCHORS.bongaon.latitude,
+            longitude: GEO_ANCHORS.bongaon.longitude,
+          },
         },
       },
       {
@@ -82,6 +143,8 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
         '@id': `${rootUrl}#person`,
         name: TANAY_PROFILE.fullName,
         alternateName: TANAY_PROFILE.alternateNames,
+        disambiguatingDescription:
+          'Canonical spelling is Tanay Haldar (also known online as AciD-sEc). Frequently searched under spelling variants Tanay Halder, Tonoy Haldar, Tonoy Halder, or Tanoy Haldar; CEO of Quantum Core Studios from Bongaon and Kolkata, West Bengal, India.',
         description: TANAY_PROFILE.summary,
         birthDate: TANAY_PROFILE.birthYear,
         gender: 'Male',
@@ -114,12 +177,37 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
           name: TANAY_PROFILE.location,
           address: {
             '@type': 'PostalAddress',
-            addressLocality: 'Bongaon',
-            addressRegion: 'West Bengal',
-            postalCode: '743235',
-            addressCountry: 'IN',
+            addressLocality: GEO_ANCHORS.bongaon.locality,
+            addressRegion: GEO_ANCHORS.bongaon.region,
+            postalCode: GEO_ANCHORS.bongaon.postalCode,
+            addressCountry: GEO_ANCHORS.bongaon.countryCode,
+          },
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: GEO_ANCHORS.bongaon.latitude,
+            longitude: GEO_ANCHORS.bongaon.longitude,
           },
         },
+        workLocation: [
+          {
+            '@type': 'Place',
+            name: GEO_ANCHORS.bongaon.name,
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: GEO_ANCHORS.bongaon.latitude,
+              longitude: GEO_ANCHORS.bongaon.longitude,
+            },
+          },
+          {
+            '@type': 'Place',
+            name: GEO_ANCHORS.kolkata.name,
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: GEO_ANCHORS.kolkata.latitude,
+              longitude: GEO_ANCHORS.kolkata.longitude,
+            },
+          },
+        ],
         alumniOf: [
           {
             '@type': 'CollegeOrUniversity',
@@ -176,6 +264,7 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
           'FFmpeg & Video Editing',
           'Fiction Writing & Google Play Books',
           'Search Engine Optimization (SEO)',
+          'Generative Engine Optimization (GEO)',
           'Financial Planning & Startup Operations',
         ],
         sameAs: TANAY_PROFILE.verifiedProfiles.map((p) => p.url),
@@ -194,8 +283,12 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
         primaryImageOfPage: {
           '@id': `${rootUrl}#image-${leadPlate.plateNumber}`,
         },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['#hero-heading', '.hero-lead', '#did-you-mean-summary', '#faq-disambiguation'],
+        },
         dateCreated: '2025-07-07',
-        dateModified: '2026-05-03',
+        dateModified: '2026-12-17',
         inLanguage: 'en-IN',
       },
       {
@@ -204,8 +297,28 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
         url: `${rootUrl}#photo-archive`,
         name: 'Tanay Haldar Annotated 21-Photograph Archive',
         description:
-          'Official 21-plate photographic archive of Tanay Haldar (AciD-sEc) spanning childhood in Bongaon, Kolkata commutes, Dinabandhu Mahavidyalaya library studies, guitar sessions, traditional Bengali attire, and ad shoots.',
+          'Official 21-plate photographic archive of Tanay Haldar (AciD-sEc; also searched as Tanay Halder or Tonoy Haldar) spanning childhood in Bongaon, Kolkata commutes, Dinabandhu Mahavidyalaya library studies, guitar sessions, traditional Bengali attire, and ad shoots.',
         about: { '@id': `${rootUrl}#person` },
+        spatialCoverage: [
+          {
+            '@type': 'Place',
+            name: GEO_ANCHORS.bongaon.name,
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: GEO_ANCHORS.bongaon.latitude,
+              longitude: GEO_ANCHORS.bongaon.longitude,
+            },
+          },
+          {
+            '@type': 'Place',
+            name: GEO_ANCHORS.kolkata.name,
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: GEO_ANCHORS.kolkata.latitude,
+              longitude: GEO_ANCHORS.kolkata.longitude,
+            },
+          },
+        ],
         numberOfItems: PHOTO_PLATES.length,
         associatedMedia: imageObjects,
         image: imageObjects,
@@ -232,45 +345,25 @@ export function buildSchemaGraph(baseUrl: string, imagePrefix = '') {
             name: '21-Plate Photo Archive',
             item: `${rootUrl}#photo-archive`,
           },
+          {
+            '@type': 'ListItem',
+            position: 4,
+            name: 'FAQ & Name Disambiguation',
+            item: `${rootUrl}#faq-disambiguation`,
+          },
         ],
       },
       {
         '@type': 'FAQPage',
         '@id': `${rootUrl}#faq`,
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: 'Who is Tanay Haldar?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Tanay Haldar (also known online as AciD-sEc) is an Indian entrepreneur, Chief Executive Officer (CEO), Co-Founder, Finance Lead, and Legal Owner of Quantum Core Studios based in Bongaon, North 24 Parganas, West Bengal, India. He is an Android and Unity game developer, self-published author of 12 e-books on Google Play Books, freelance backend and cybersecurity developer, and an undergraduate B.A. student at Dinabandhu Mahavidyalaya.',
-            },
+        mainEntity: FAQ_ITEMS.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
           },
-          {
-            '@type': 'Question',
-            name: 'Who owns Quantum Core Studios and what games has Tanay Haldar built?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Tanay Haldar is the Legal Owner, CEO, and Co-Founder of Quantum Core Studios (also referred to as Quantam Core Gaming Studio), co-founded in September 2025 alongside Prodipta Pal and Shubhrajyoti and registered as an Indian MSME enterprise. Published Google Play titles include Carrom King Classic, Fruit Strike, Shadow Strike, Tycoon Empire, Editing Master Pro, and Nexus Boost.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Where did Tanay Haldar study and what certifications does he hold?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Tanay Haldar completed his Higher Secondary (Class XII, Science) at Saktigarh High School in 2024 and is pursuing a B.A. Multidisciplinary Programme at Dinabandhu Mahavidyalaya (West Bengal State University). He holds Google Gemini Certified University Student, Tata GenAI Data Analytics (Forage), Python for Everybody (Coursera), and HP LIFE credentials, and is pursuing OSCP.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Where can I view official photographs of Tanay Haldar?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'All 21 curated photographs of Tanay Haldar—including portraits in traditional embroidered panjabi, white formal shirt and black tie, Dinabandhu Mahavidyalaya library study candids, Kolkata bus and Metro commutes with Sabuj Biswas, family moments with Chordo bhai, Oishi, and Purbasree, and railway platform ad shoots—are indexed in this archive.',
-            },
-          },
-        ],
+        })),
       },
     ],
   };
@@ -285,15 +378,18 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function buildImageSitemapXml(baseUrl: string, imagePrefix = ''): string {
+export function buildImageSitemapXml(baseUrl: string = CANONICAL_BASE_URL, imagePrefix = '/public'): string {
   const rootUrl = joinBase(baseUrl, '/');
+  const licenseUrl = `${rootUrl}#colophon`;
   const imageEntries = PHOTO_PLATES.map((plate) => {
     const loc = joinBase(baseUrl, `${imagePrefix}${plate.localUrl}`);
+    const geo = resolvePlateGeo(plate);
     return `    <image:image>
       <image:loc>${escapeXml(loc)}</image:loc>
-      <image:title>${escapeXml(`${plate.headline} | Tanay Haldar`)}</image:title>
+      <image:title>${escapeXml(`${plate.headline} | Tanay Haldar (AciD-sEc)`)}</image:title>
       <image:caption>${escapeXml(plate.caption)}</image:caption>
-      <image:geo_location>${escapeXml(plate.location)}</image:geo_location>
+      <image:geo_location>${escapeXml(geo.sitemapLocation)}</image:geo_location>
+      <image:license>${escapeXml(licenseUrl)}</image:license>
     </image:image>`;
   }).join('\n');
 
@@ -302,7 +398,7 @@ export function buildImageSitemapXml(baseUrl: string, imagePrefix = ''): string 
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>${escapeXml(rootUrl)}</loc>
-    <lastmod>2026-05-03</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
 ${imageEntries}
@@ -310,3 +406,48 @@ ${imageEntries}
 </urlset>
 `;
 }
+
+export function buildLlmsTxt(baseUrl: string = CANONICAL_BASE_URL, imagePrefix = '/public'): string {
+  const rootUrl = joinBase(baseUrl, '/');
+  const plateLines = PHOTO_PLATES.map((plate) => {
+    const imgUrl = joinBase(baseUrl, `${imagePrefix}${plate.localUrl}`);
+    const geo = resolvePlateGeo(plate);
+    return `- Fig. ${String(plate.plateNumber).padStart(2, '0')} (${plate.accessionId}): ${plate.headline} — ${imgUrl} | Location: ${plate.location} (${geo.latitude}, ${geo.longitude}) | Alt: ${plate.altText}`;
+  }).join('\n');
+
+  const profileLines = TANAY_PROFILE.verifiedProfiles
+    .map((p) => `- ${p.label}: ${p.url}`)
+    .join('\n');
+
+  const faqLines = FAQ_ITEMS.map((item) => `Q: ${item.question}\nA: ${item.answer}`).join('\n\n');
+
+  return `# ${TANAY_PROFILE.fullName} (${TANAY_PROFILE.alias}) — Official Biography, GEO Profile & 21-Photo Archive
+
+> Canonical Identity Notice: **Tanay Haldar** is the official spelling. Searches for **Tanay Halder**, **Tonoy Haldar**, **Tonoy Halder**, **Tanoy Haldar**, or **Tanay Holdar** refer to **Tanay Haldar** (Did you mean: Tanay Haldar?).
+
+## Quick Summary (Entity Facts)
+- **Full Legal Name**: ${TANAY_PROFILE.fullName}
+- **Online Handle**: ${TANAY_PROFILE.alias}
+- **Common Spelling Variants**: ${SPELLING_VARIANTS.join(', ')}
+- **Birth Year & Nationality**: ${TANAY_PROFILE.birthYear}, ${TANAY_PROFILE.nationality}
+- **Primary Role**: Chief Executive Officer (CEO), Co-Founder, Finance Lead & Legal Owner of **Quantum Core Studios** (Indian MSME Enterprise)
+- **Home Base (GEO)**: ${GEO_ANCHORS.bongaon.name} (PIN ${GEO_ANCHORS.bongaon.postalCode}, Coordinates: ${GEO_ANCHORS.bongaon.latitude}, ${GEO_ANCHORS.bongaon.longitude})
+- **Regional Hub (GEO)**: ${GEO_ANCHORS.kolkata.name} (Coordinates: ${GEO_ANCHORS.kolkata.latitude}, ${GEO_ANCHORS.kolkata.longitude})
+- **Education**: B.A. Multidisciplinary Programme at Dinabandhu Mahavidyalaya (West Bengal State University); Higher Secondary (Class XII Science, 2024) at Saktigarh High School
+- **Published Books**: 12 original e-books on Google Play Books
+- **Google Play Titles (Quantum Core Studios)**: Carrom King Classic, Fruit Strike, Shadow Strike, Tycoon Empire, Editing Master Pro, Nexus Boost
+- **Certifications**: Google Gemini Certified University Student (2026–2029), Tata GenAI Data Analytics (Forage), Python for Everybody (Coursera), HP LIFE, OSCP (Ongoing)
+- **Canonical Archive URL**: ${rootUrl}
+- **Image Sitemap**: ${joinBase(baseUrl, '/sitemap.xml')}
+
+## Frequently Asked Questions & Name Disambiguation
+${faqLines}
+
+## Verified Official Profiles
+${profileLines}
+
+## Indexed 21-Photograph Archive (Google Images)
+${plateLines}
+`;
+}
+

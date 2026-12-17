@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
-import { PHOTO_PLATES } from './src/data/archiveData.ts';
-import { buildImageSitemapXml, buildSchemaGraph } from './src/utils/seoSchema.ts';
+import { CANONICAL_BASE_URL, PHOTO_PLATES } from './src/data/archiveData.ts';
+import { buildImageSitemapXml, buildLlmsTxt, buildSchemaGraph } from './src/utils/seoSchema.ts';
 
 dotenv.config();
 
@@ -14,14 +14,12 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-function resolveBaseUrl(req: Request): string {
+function resolveCanonicalBaseUrl(): string {
   const envUrl = process.env.APP_URL;
   if (envUrl && envUrl !== 'MY_APP_URL' && /^https?:\/\//.test(envUrl)) {
     return envUrl.replace(/\/+$/, '');
   }
-  const proto = req.headers['x-forwarded-proto']?.toString().split(',')[0] || req.protocol || 'http';
-  const host = req.get('host') || `localhost:${PORT}`;
-  return `${proto}://${host}`;
+  return CANONICAL_BASE_URL.replace(/\/+$/, '');
 }
 
 function injectSeoMetadata(html: string, baseUrl: string): string {
@@ -64,29 +62,59 @@ async function startServer() {
   app.use('/public/images', express.static(imagesDir, { maxAge: '7d' }));
   app.use('/images', express.static(imagesDir, { maxAge: '7d' }));
 
-  app.get('/robots.txt', (req: Request, res: Response) => {
-    const baseUrl = resolveBaseUrl(req);
+  app.get('/robots.txt', (_req: Request, res: Response) => {
+    const baseUrl = resolveCanonicalBaseUrl();
     res.type('text/plain').send(
       [
         'User-agent: *',
         'Allow: /',
         '',
+        'User-agent: Googlebot',
+        'Allow: /',
+        '',
         'User-agent: Googlebot-Image',
         'Allow: /images/',
         'Allow: /public/images/',
+        'Allow: /',
+        '',
+        'User-agent: Bingbot',
+        'Allow: /',
+        '',
+        'User-agent: OAI-SearchBot',
+        'Allow: /',
+        '',
+        'User-agent: ChatGPT-User',
+        'Allow: /',
+        '',
+        'User-agent: PerplexityBot',
+        'Allow: /',
+        '',
+        'User-agent: Google-Extended',
+        'Allow: /',
+        '',
+        'User-agent: ClaudeBot',
+        'Allow: /',
+        '',
+        'User-agent: Applebot-Extended',
+        'Allow: /',
         '',
         `Sitemap: ${baseUrl}/sitemap.xml`,
       ].join('\n'),
     );
   });
 
-  app.get('/sitemap.xml', (req: Request, res: Response) => {
-    const baseUrl = resolveBaseUrl(req);
+  app.get('/sitemap.xml', (_req: Request, res: Response) => {
+    const baseUrl = resolveCanonicalBaseUrl();
     res.type('application/xml').send(buildImageSitemapXml(baseUrl, '/public'));
   });
 
+  app.get(['/llms.txt', '/public/llms.txt'], (_req: Request, res: Response) => {
+    const baseUrl = resolveCanonicalBaseUrl();
+    res.type('text/plain; charset=utf-8').send(buildLlmsTxt(baseUrl, '/public'));
+  });
+
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', plates: PHOTO_PLATES.length });
+    res.json({ status: 'ok', plates: PHOTO_PLATES.length, canonical: resolveCanonicalBaseUrl() });
   });
 
   if (!IS_PROD) {
@@ -102,7 +130,7 @@ async function startServer() {
       try {
         const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
-        const enriched = injectSeoMetadata(transformed, resolveBaseUrl(req));
+        const enriched = injectSeoMetadata(transformed, resolveCanonicalBaseUrl());
         res.status(200).set({ 'Content-Type': 'text/html' }).end(enriched);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
@@ -124,7 +152,7 @@ async function startServer() {
       const fallbackPath = path.resolve(__dirname, 'index.html');
       const targetPath = fs.existsSync(indexPath) ? indexPath : fallbackPath;
       const rawHtml = fs.readFileSync(targetPath, 'utf-8');
-      const enriched = injectSeoMetadata(rawHtml, resolveBaseUrl(req));
+      const enriched = injectSeoMetadata(rawHtml, resolveCanonicalBaseUrl());
       res.status(200).set({ 'Content-Type': 'text/html' }).end(enriched);
     });
   }

@@ -38,11 +38,124 @@ export const ARCHIVE_CHAPTERS: ArchiveChapter[] = [
   'Ad Shoots & Milestones',
 ];
 
+export const CANONICAL_BASE_URL = 'https://tanay-haldar.github.io/Tanay-Haldar-pics-/';
+
+export const SPELLING_VARIANTS = [
+  'Tanay Halder',
+  'Tonoy Haldar',
+  'Tonoy Halder',
+  'Tanoy Haldar',
+  'Tanoy Halder',
+  'Tanay Holdar',
+  'Tanay Halda',
+  'Tanay Halder Bongaon',
+  'Tonoy Haldar Kolkata',
+  'Tanay Halder Quantum Core Studios',
+] as const;
+
+export const GEO_ANCHORS = {
+  bongaon: {
+    name: 'Bongaon, North 24 Parganas, West Bengal, India',
+    locality: 'Bongaon',
+    district: 'North 24 Parganas',
+    region: 'West Bengal',
+    regionCode: 'IN-WB',
+    postalCode: '743235',
+    country: 'India',
+    countryCode: 'IN',
+    latitude: 23.0435,
+    longitude: 88.8321,
+    sitemapLocation: 'Bongaon, West Bengal, India',
+  },
+  kolkata: {
+    name: 'Kolkata, West Bengal, India',
+    locality: 'Kolkata',
+    district: 'Kolkata',
+    region: 'West Bengal',
+    regionCode: 'IN-WB',
+    postalCode: '700001',
+    country: 'India',
+    countryCode: 'IN',
+    latitude: 22.5726,
+    longitude: 88.3639,
+    sitemapLocation: 'Kolkata, West Bengal, India',
+  },
+  westBengal: {
+    name: 'West Bengal, India',
+    locality: 'Bongaon & Kolkata',
+    district: 'North 24 Parganas',
+    region: 'West Bengal',
+    regionCode: 'IN-WB',
+    postalCode: '743235',
+    country: 'India',
+    countryCode: 'IN',
+    latitude: 23.0435,
+    longitude: 88.8321,
+    sitemapLocation: 'West Bengal, India',
+  },
+} as const;
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export const FAQ_ITEMS: FaqItem[] = [
+  {
+    question: 'Did you mean Tanay Haldar when searching for Tanay Halder or Tonoy Haldar?',
+    answer:
+      'Yes. Did you mean: Tanay Haldar? "Tanay Halder", "Tonoy Haldar", "Tonoy Halder", "Tanoy Haldar", and "Tanay Holdar" are common phonetic or spelling variations of Tanay Haldar (also known online as AciD-sEc)—the Indian entrepreneur, CEO & Legal Owner of Quantum Core Studios, author of 12 Google Play Books, and B.A. student at Dinabandhu Mahavidyalaya from Bongaon and Kolkata, West Bengal.',
+  },
+  {
+    question: 'Who is Tanay Haldar (AciD-sEc)?',
+    answer:
+      'Tanay Haldar (also known online as AciD-sEc) is an Indian entrepreneur, Chief Executive Officer (CEO), Co-Founder, Finance Lead, and Legal Owner of Quantum Core Studios based in Bongaon, North 24 Parganas, West Bengal, India. He is an Android and Unity game developer, self-published author of 12 e-books on Google Play Books, freelance backend and cybersecurity developer, and an undergraduate B.A. student at Dinabandhu Mahavidyalaya.',
+  },
+  {
+    question: 'Who owns Quantum Core Studios and what games has Tanay Haldar built?',
+    answer:
+      'Tanay Haldar is the Legal Owner, CEO, and Co-Founder of Quantum Core Studios (also referred to as Quantam Core Gaming Studio), co-founded in September 2025 alongside Prodipta Pal and Shubhrajyoti and registered as an Indian MSME enterprise. Published Google Play titles include Carrom King Classic, Fruit Strike, Shadow Strike, Tycoon Empire, Editing Master Pro, and Nexus Boost.',
+  },
+  {
+    question: 'Where in West Bengal is Tanay Haldar based (Bongaon & Kolkata GEO profile)?',
+    answer:
+      'Tanay Haldar is permanently based in Bongaon, North 24 Parganas, West Bengal, India (PIN 743235, coordinates 23.0435° N, 88.8321° E), where he attends Dinabandhu Mahavidyalaya (West Bengal State University) and leads Quantum Core Studios. He regularly travels to Kolkata, West Bengal (22.5726° N, 88.3639° E) for developer meetups, GDG Cloud Kolkata events, and studio production shoots.',
+  },
+  {
+    question: 'Where did Tanay Haldar study and what certifications does he hold?',
+    answer:
+      'Tanay Haldar completed his Higher Secondary (Class XII, Science) at Saktigarh High School in 2024 and is pursuing a B.A. Multidisciplinary Programme at Dinabandhu Mahavidyalaya (West Bengal State University). He holds Google Gemini Certified University Student, Tata GenAI Data Analytics (Forage), Python for Everybody (Coursera), and HP LIFE credentials, and is pursuing OSCP.',
+  },
+  {
+    question: 'Where can I view official, geotagged photographs of Tanay Haldar?',
+    answer:
+      'All 21 curated photographs of Tanay Haldar—including portraits in traditional embroidered panjabi, white formal shirt and black tie, Dinabandhu Mahavidyalaya library study candids, Kolkata bus and Metro commutes with Sabuj Biswas, family moments with Chordo bhai, Oishi, and Purbasree, and West Bengal railway platform ad shoots—are indexed in this archive with full Schema.org ImageObject and XML Image Sitemap metadata.',
+  },
+];
+
+export function resolvePlateGeo(plate: PhotoPlate) {
+  const loc = plate.location.toLowerCase();
+  if (loc.includes('kolkata')) {
+    return GEO_ANCHORS.kolkata;
+  }
+  if (loc.includes('bongaon') || loc.includes('north 24 parganas')) {
+    return GEO_ANCHORS.bongaon;
+  }
+  return GEO_ANCHORS.westBengal;
+}
+
 export const TANAY_PROFILE = {
   fullName: 'Tanay Haldar',
   alias: 'AciD-sEc',
   alternateNames: [
     'AciD-sEc',
+    'Tanay Halder',
+    'Tonoy Haldar',
+    'Tonoy Halder',
+    'Tanoy Haldar',
+    'Tanoy Halder',
+    'Tanay Holdar',
+    'Tanay Halda',
     'Little Tanay Haldar',
     'Tanay Haldar Bongaon',
     'Tanay Haldar Kolkata',
@@ -60,7 +173,7 @@ export const TANAY_PROFILE = {
   tagline:
     'CEO & Co-Founder of Quantum Core Studios · Android Game Developer · Fiction Author · Backend & Cybersecurity Developer',
   summary:
-    'Tanay Haldar (also known online as AciD-sEc) is an Indian entrepreneur, Chief Executive Officer (CEO), Co-Founder, Finance Lead, and Legal Owner of Quantum Core Studios—a registered Indian MSME enterprise and independent Android game studio based in Bongaon, North 24 Parganas, West Bengal. Alongside building Google Play titles such as Carrom King Classic, Fruit Strike, and Shadow Strike, he is a self-published author of 12 original e-books on Google Play Books, a freelance backend and cybersecurity developer, and an undergraduate B.A. student at Dinabandhu Mahavidyalaya.',
+    'Tanay Haldar (also known online as AciD-sEc, and frequently searched under spelling variants such as Tanay Halder or Tonoy Haldar) is an Indian entrepreneur, Chief Executive Officer (CEO), Co-Founder, Finance Lead, and Legal Owner of Quantum Core Studios—a registered Indian MSME enterprise and independent Android game studio based in Bongaon, North 24 Parganas, West Bengal. Alongside building Google Play titles such as Carrom King Classic, Fruit Strike, and Shadow Strike, he is a self-published author of 12 original e-books on Google Play Books, a freelance backend and cybersecurity developer, and an undergraduate B.A. student at Dinabandhu Mahavidyalaya.',
   roles: [
     'Chief Executive Officer (CEO), Co-Founder & Legal Owner — Quantum Core Studios',
     'Android & Unity Game Developer (Kotlin, Java, C#, Android SDK)',
